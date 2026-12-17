@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('规则配置')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>规则配置</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <h2>薪酬方案</h2>
+        <table>
+            <thead>
+            <tr><th>方案ID</th><th>名称</th><th>适用范围（岗位/用工形式/分拨）</th><th>版本</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${schemes}">
+                <td th:text="${s.id}"></td>
+                <td th:text="${s.name}"></td>
+                <td th:text="${applicabilityTexts[s.id]}"></td>
+                <td>
+                    <span th:each="v : ${s.versions}" class="badge"
+                          th:classappend="'badge-' + ${v.status}"
+                          th:text="${v.versionNo} + ' ' + ${@labels.versionStatus(v.status)}"></span>
+                </td>
+                <td><a th:href="@{/rules/schemes/{id}(id=${s.id})}">配置薪资项</a></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h3>新建薪酬方案</h3>
+        <form th:action="@{/rules/schemes}" method="post" class="grid-form">
+            <label>方案ID <input type="text" name="id" required></label>
+            <label>名称 <input type="text" name="name" required></label>
+            <label>适用岗位（逗号分隔，空=全部） <input type="text" name="positions"></label>
+            <label>适用用工形式（正式工/临时工/日结临时工，逗号分隔） <input type="text" name="employmentTypes"></label>
+            <label>适用组织（分拨/车队，逗号分隔，空=全部） <input type="text" name="organizationIds" placeholder="S1,S2,F1"></label>
+            <label>首版生效日期 <input type="date" name="effectiveFrom" required></label>
+            <button type="submit">新建薪酬方案（草稿）</button>
+        </form>
+        <p class="locked">新建为草稿版本 v1，配置薪资项后发布；适用范围修改对所有版本生效。</p>
+    </section>
+
+    <section class="card">
+        <h2>单价规则</h2>
+        <table>
+            <thead>
+            <tr><th>规则ID</th><th>工序</th><th>单位</th><th>班次</th><th>版本（单价 / 生效区间）</th><th>发布新版本</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${priceRules}">
+                <td th:text="${r.id}"></td>
+                <td th:text="${r.process}"></td>
+                <td th:text="${r.unit}"></td>
+                <td th:text="${@labels.shift(r.shift)}"></td>
+                <td>
+                    <div th:each="v : ${r.versions}" th:id="'price-' + ${r.id} + '-' + ${v.versionNo}">
+                        <span class="badge badge-version" th:text="${v.versionNo}"></span>
+                        <span th:text="${#numbers.formatDecimal(v.unitPrice, 1, 2)}"></span>
+                        <span th:text="'（' + ${v.effectiveFrom} + ' ~ ' + (${v.effectiveTo} ?: '长期') + '）'"></span>
+                    </div>
+                </td>
+                <td>
+                    <form th:action="@{/rules/price-versions}" method="post" class="inline-form">
+                        <input type="hidden" name="ruleId" th:value="${r.id}">
+                        <input type="number" name="unitPrice" step="0.01" min="0" placeholder="单价" required>
+                        <input type="date" name="effectiveFrom" required>
+                        <button type="submit">发布新版本</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h3>新建单价规则</h3>
+        <form th:action="@{/rules/price-rules}" method="post" class="grid-form">
+            <label>规则ID <input type="text" name="id" required></label>
+            <label>工序 <input type="text" name="process" required></label>
+            <label>单位 <input type="text" name="unit" required></label>
+            <label>班次
+                <select name="shift">
+                    <option value="ANY">不限班次</option>
+                    <option value="DAY">白班</option>
+                    <option value="NIGHT">夜班</option>
+                </select>
+            </label>
+            <label>单价 <input type="number" name="unitPrice" step="0.01" min="0" required></label>
+            <label>首版生效日期 <input type="date" name="effectiveFrom" required></label>
+            <button type="submit">新建单价规则</button>
+        </form>
+        <p class="locked">工序×单位×班次唯一；调价请对既有规则「发布新版本」，改计价键请新建规则。</p>
+    </section>
+
+    <section class="card">
+        <h2>分摊规则</h2>
+        <table>
+            <thead>
+            <tr><th>规则ID</th><th>方式</th><th>角色比例</th><th>权重来源</th><th>版本</th><th>修改角色比例</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${allocationRules}">
+                <td th:text="${a.id}"></td>
+                <td th:text="${@labels.allocationMethod(a.method)}"></td>
+                <td th:text="${ratioTexts[a.id]}"></td>
+                <td th:text="${a.weightSource != null}
+                        ? ${@labels.quantitySource(a.weightSource.sourceType)} + ' / ' + ${a.weightSource.process} + ' / ' + ${a.weightSource.unit}
+                        : '-'"></td>
+                <td>
+                    <span th:each="v : ${a.versions}" class="badge badge-version"
+                          th:id="'alloc-' + ${a.id} + '-' + ${v.versionNo}"
+                          th:text="${v.versionNo} + '（' + ${v.effectiveFrom} + ' ~ ' + (${v.effectiveTo} ?: '长期') + '）'"></span>
+                </td>
+                <td>
+                    <form th:if="${a.method.name() == 'ROLE_RATIO'}"
+                          th:action="@{/rules/allocation-rules}" method="post" class="inline-form">
+                        <input type="hidden" name="id" th:value="${a.id}">
+                        <input type="hidden" name="method" th:value="${a.method}">
+                        <input type="hidden" name="weightSourceType" th:value="${a.weightSource?.sourceType}">
+                        <input type="hidden" name="weightProcess" th:value="${a.weightSource?.process}">
+                        <input type="hidden" name="weightUnit" th:value="${a.weightSource?.unit}">
+                        <input type="text" name="roleRatios" th:value="${ratioTexts[a.id]}"
+                               placeholder="主驾:0.6;副驾:0.4" required>
+                        <button type="submit">保存比例</button>
+                    </form>
+                    <span th:if="${a.method.name() != 'ROLE_RATIO'}">-</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h3>新建分摊规则</h3>
+        <form th:action="@{/rules/allocation-rules}" method="post" class="grid-form">
+            <label>规则ID <input type="text" name="id" required></label>
+            <label>方式
+                <select name="method">
+                    <option value="EQUAL">均分</option>
+                    <option value="ROLE_RATIO">按角色比例</option>
+                    <option value="WEIGHT">按权重数量</option>
+                </select>
+            </label>
+            <label>角色比例（角色:比例;…） <input type="text" name="roleRatios" placeholder="主驾:0.6;副驾:0.4"></label>
+            <label>权重来源类型
+                <select name="weightSourceType">
+                    <option value="">无</option>
+                    <option value="ATTENDANCE">考勤</option>
+                    <option value="WORK">作业</option>
+                </select>
+            </label>
+            <label>权重工序 <input type="text" name="weightProcess" placeholder="出勤 / 驾驶"></label>
+            <label>权重单位 <input type="text" name="weightUnit" placeholder="小时"></label>
+            <label>生效日期 <input type="date" name="effectiveFrom"></label>
+            <button type="submit">新建分摊规则</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

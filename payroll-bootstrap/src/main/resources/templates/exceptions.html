@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('异常队列')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>异常队列</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <p>
+            <a th:href="@{/exceptions(status='OPEN')}" th:classappend="${status == 'OPEN'} ? 'active' : ''">待处理</a>
+            <a th:href="@{/exceptions(status='ALL')}" th:classappend="${status == 'ALL'} ? 'active' : ''">全部</a>
+        </p>
+        <table th:if="${!exceptions.isEmpty()}">
+            <thead>
+            <tr><th>类型</th><th>计薪主体</th><th>周期</th><th>信息</th><th>状态</th><th>处理</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${exceptions}">
+                <td th:text="${@labels.exceptionType(e.type)}"></td>
+                <td th:text="${payeeNames[e.payeeId]} ?: ${e.payeeId}"></td>
+                <td th:text="${e.period != null} ? ${@labels.periodType(e.period.type)} + ' ' + ${e.period.value} : '-'"></td>
+                <td>
+                    <span th:text="${e.message}"></span>
+                    <div th:if="${e.refKey != null}" th:text="'关联：' + ${e.refKey}"></div>
+                </td>
+                <td>
+                    <span class="badge" th:classappend="'badge-' + ${e.status}" th:text="${@labels.exceptionStatus(e.status)}"></span>
+                    <div th:if="${e.resolutionNote != null}" th:text="'处理说明：' + ${e.resolutionNote}"></div>
+                </td>
+                <td>
+                    <form th:if="${e.status.name() == 'OPEN'}"
+                          th:action="@{/exceptions/{id}/resolve(id=${e.id})}" method="post" class="inline-form">
+                        <input type="hidden" name="status" th:value="${status}">
+                        <input type="text" name="note" placeholder="处理说明（必填）" required>
+                        <button type="submit">处理</button>
+                    </form>
+                    <span th:if="${e.status.name() == 'RESOLVED'}">已处理</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${exceptions.isEmpty()}">暂无待处理异常。</p>
+    </section>
+</main>
+</body>
+</html>

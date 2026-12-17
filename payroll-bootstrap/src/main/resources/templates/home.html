@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('首页')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>物流薪酬系统 · v0.1 原型</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <section class="card">
+        <h2>演示数据提示</h2>
+        <ul>
+            <li>2026-11 月结算薪批次已确认（10 张工资单，张三实发 3104.00）。</li>
+            <li>2026-11-10 日结算薪批次为草稿（李四 200.00，待确认）。</li>
+            <li>12 月纠错事实（冲销 + 更正）已导入，待跑 2026-12 月结批次生成调整项。</li>
+        </ul>
+    </section>
+    <section class="cards">
+        <a class="card nav-card" th:href="@{/rules}">
+            <h2>规则配置</h2>
+            <p>薪酬方案 / 单价规则 / 分摊规则；当场发布单价新版本。</p>
+        </a>
+        <a class="card nav-card" th:href="@{/import}">
+            <h2>数据导入</h2>
+            <p>作业 / 考勤 Excel 上传，模板下载，拒收明细。</p>
+        </a>
+        <a class="card nav-card" th:href="@{/runs}">
+            <h2>算薪</h2>
+            <p>跑批 / 重算 / 批次版本列表 / 版本对比。</p>
+        </a>
+        <a class="card nav-card" th:href="@{/payslips}">
+            <h2>工资单</h2>
+            <p>列表 → 薪资项汇总 → 计价明细 → 源记录钻取。</p>
+        </a>
+        <a class="card nav-card" th:href="@{/exceptions}">
+            <h2>异常队列</h2>
+            <p>对账异常 / 方案套用失败，人工处理入口。</p>
+        </a>
+        <a class="card nav-card" th:href="@{/events}">
+            <h2>领域事件</h2>
+            <p>查看最近发布并被订阅消费的领域事件及载荷。</p>
+        </a>
+    </section>
+    <section class="card">
+        <h2>最近领域事件</h2>
+        <p th:if="${recentEvents != null and !recentEvents.isEmpty()}">
+            <a th:href="@{/events}">查看全部领域事件</a>
+        </p>
+        <table th:if="${recentEvents != null and !recentEvents.isEmpty()}">
+            <thead>
+            <tr><th>发生时间</th><th>事件名</th><th>业务载荷</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${recentEvents}">
+                <td th:text="${@eventLabels.dateTime(e.occurredAt)}"></td>
+                <td th:text="${@eventLabels.eventName(e.eventName)} + '（' + ${e.eventName} + '）'"></td>
+                <td th:text="${e.detail}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${recentEvents == null or recentEvents.isEmpty()}">暂无领域事件。</p>
+    </section>
+</main>
+</body>
+</html>

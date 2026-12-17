@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('算薪')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>算薪</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <h2>跑批</h2>
+        <form th:action="@{/runs}" method="post" class="grid-form">
+            <label>周期类型
+                <select name="periodType">
+                    <option value="MONTH">月结</option>
+                    <option value="DAY">日结</option>
+                </select>
+            </label>
+            <label>周期 <input type="text" name="period" placeholder="2026-12 或 2026-12-05" required></label>
+            <label>组织范围（分拨/车队，逗号分隔，空=全部） <input type="text" name="organizationIds" placeholder="S1,S2,F1"></label>
+            <label>方案范围（逗号分隔，空=全部） <input type="text" name="schemeIds" placeholder="SCH_S1"></label>
+            <button type="submit">跑批</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>算薪批次</h2>
+        <table>
+            <thead>
+            <tr><th>周期</th><th>版本</th><th>状态</th><th>时间</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${runs}">
+                <td th:text="${@labels.periodType(r.period.type)} + ' ' + ${r.period.value}"></td>
+                <td th:text="'v' + ${r.version}"></td>
+                <td><span class="badge" th:classappend="'badge-' + ${r.status}" th:text="${@labels.runStatus(r.status)}"></span></td>
+                <td th:text="${r.createdAt}"></td>
+                <td>
+                    <form th:action="@{/runs/{id}/recalculate(id=${r.id})}" method="post" class="inline-form">
+                        <button type="submit">重算</button>
+                    </form>
+                    <a th:href="@{/payslips(runId=${r.id},version=${r.version})}">查看工资单</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <h2>版本对比（按人实发差异）</h2>
+        <form th:action="@{/runs/compare}" method="get" class="grid-form">
+            <label>旧版本
+                <select name="a">
+                    <option th:each="r : ${runs}" th:value="${r.id} + '|' + ${r.version}"
+                            th:text="${@labels.periodType(r.period.type)} + ' ' + ${r.period.value} + ' v' + ${r.version}"></option>
+                </select>
+            </label>
+            <label>新版本
+                <select name="b">
+                    <option th:each="r : ${runs}" th:value="${r.id} + '|' + ${r.version}"
+                            th:text="${@labels.periodType(r.period.type)} + ' ' + ${r.period.value} + ' v' + ${r.version}"></option>
+                </select>
+            </label>
+            <button type="submit">对比</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

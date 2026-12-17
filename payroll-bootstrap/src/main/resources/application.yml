@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/payroll;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+  h2:
+    console:
+      enabled: true
+  thymeleaf:
+    cache: false
+server:
+  port: 8080
+mybatis-plus:
+  global-config:
+    # 查询行模型主键均为业务键（IdType.INPUT），固定序列参数避免启动时探测本机网络地址
+    sequence:
+      worker-id: 1
+      datacenter-id: 1
+payroll:
+  events:
+    # local：单实例本地 Spring 事件；rabbitmq：发布到 RabbitMQ 供多副本实例消费（需配置 spring.rabbitmq.*）
+    transport: ${PAYROLL_EVENTS_TRANSPORT:local}
+    exchange: ${PAYROLL_EVENTS_EXCHANGE:payroll.domain-events}
+    queue: ${PAYROLL_EVENTS_QUEUE:payroll.domain-events.q}
+  exempt-positions: ${PAYROLL_EXEMPT_POSITIONS:}

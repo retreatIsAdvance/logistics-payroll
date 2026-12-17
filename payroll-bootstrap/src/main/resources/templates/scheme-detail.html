@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('薪酬方案')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1 th:text="'薪酬方案：' + ${scheme.name} + '（' + ${scheme.id} + '）'"></h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p><a th:href="@{/rules}">返回规则配置</a></p>
+
+    <datalist id="priceRuleIds">
+        <option th:each="r : ${priceRules}" th:value="${r.id}"
+                th:text="${r.process} + '/' + ${r.unit} + '/' + ${@labels.shift(r.shift)}"></option>
+    </datalist>
+    <datalist id="allocationRuleIds">
+        <option th:each="a : ${allocationRules}" th:value="${a.id}"></option>
+    </datalist>
+    <datalist id="externalKeys">
+        <option value="TAX"></option>
+        <option value="SOCIAL"></option>
+    </datalist>
+
+    <section class="card">
+        <h2>基础信息</h2>
+        <form th:action="@{/rules/schemes/{id}(id=${scheme.id})}" method="post" class="grid-form">
+            <label>名称 <input type="text" name="name" th:value="${scheme.name}" required></label>
+            <label>适用岗位（逗号分隔，空=全部）
+                <input type="text" name="positions" th:value="${#strings.listJoin(scheme.applicability.positions, ',')}"></label>
+            <label>适用用工形式（正式工/临时工/日结临时工，逗号分隔，空=全部）
+                <input type="text" name="employmentTypes" th:value="${employmentTypesText}"></label>
+            <label>适用组织（分拨/车队，逗号分隔，空=全部）
+                <input type="text" name="organizationIds" th:value="${#strings.listJoin(scheme.applicability.organizationIds, ',')}"></label>
+            <button type="submit">保存基础信息</button>
+        </form>
+        <p class="locked">适用范围不随版本化，修改后对所有版本生效。</p>
+    </section>
+
+    <section class="card" th:each="v : ${scheme.versions}">
+        <h2 th:id="'version-' + ${v.versionNo}">
+            <span th:text="'版本 ' + ${v.versionNo}"></span>
+            <span class="badge" th:classappend="'badge-' + ${v.status}" th:text="${@labels.versionStatus(v.status)}"></span>
+            <span th:text="'（' + ${v.effectiveFrom} + ' ~ ' + (${v.effectiveTo} ?: '长期') + '）'"></span>
+        </h2>
+
+        <form th:if="${v.status.name() == 'DRAFT'}" class="inline-form"
+              th:action="@{/rules/schemes/{id}/versions/{ver}/publish(id=${scheme.id},ver=${v.versionNo})}"
+              method="post">
+            <button type="submit">发布版本</button>
+            <span class="locked">发布后版本只读；建议生效日期取月结月初、日结当日</span>
+        </form>
+        <form th:if="${v.status.name() == 'PUBLISHED'}" class="inline-form"
+              th:action="@{/rules/schemes/{id}/versions/{ver}/copy(id=${scheme.id},ver=${v.versionNo})}"
+              method="post">
+            <label>新版本生效日期 <input type="date" name="effectiveFrom" required></label>
+            <button type="submit">复制为新版本</button>
+            <span class="locked">复制当前薪资项为草稿，调整后可发布</span>
+        </form>
+
+        <form th:if="${v.status.name() == 'DRAFT'}"
+              th:action="@{/rules/schemes/{id}/versions/{ver}/items(id=${scheme.id},ver=${v.versionNo})}"
+              method="post">
+            <table th:if="${!v.items.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>顺序</th><th>薪资项ID</th><th>名称</th><th>类别</th><th>计价方式</th><th>数量来源</th>
+                    <th>工序</th><th>单位</th><th>班次</th><th>单价规则</th><th>分摊规则</th>
+                    <th>固定额</th><th>外部键</th><th>归属方式</th><th>归属组织</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${v.items}">
+                    <td><input type="number" name="order" th:value="${i.order}" required style="width:64px"></td>
+                    <td><input type="text" name="itemId" th:value="${i.id}" required size="8"></td>
+                    <td><input type="text" name="name" th:value="${i.name}" required size="12"></td>
+                    <td>
+                        <select name="category">
+                            <option value="EARNING" th:selected="${i.category.name() == 'EARNING'}">收入</option>
+                            <option value="DEDUCTION" th:selected="${i.category.name() == 'DEDUCTION'}">扣减</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select name="calcMethod">
+                            <option value="FIXED" th:selected="${i.calcMethod.name() == 'FIXED'}">固定额</option>
+                            <option value="QUANTITY" th:selected="${i.calcMethod.name() == 'QUANTITY'}">单价×数量</option>
+                            <option value="EXTERNAL" th:selected="${i.calcMethod.name() == 'EXTERNAL'}">外部传入</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select name="quantitySource">
+                            <option value="WORK" th:selected="${i.quantitySource.name() == 'WORK'}">作业</option>
+                            <option value="ATTENDANCE" th:selected="${i.quantitySource.name() == 'ATTENDANCE'}">考勤</option>
+                            <option value="NONE" th:selected="${i.quantitySource.name() == 'NONE'}">无</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="process" th:value="${i.processFilter?.process}" size="6"></td>
+                    <td><input type="text" name="unit" th:value="${i.processFilter?.unit}" size="5"></td>
+                    <td>
+                        <select name="shift">
+                            <option value="ANY" th:selected="${i.processFilter == null || i.processFilter.shift.name() == 'ANY'}">不限班次</option>
+                            <option value="DAY" th:selected="${i.processFilter != null && i.processFilter.shift.name() == 'DAY'}">白班</option>
+                            <option value="NIGHT" th:selected="${i.processFilter != null && i.processFilter.shift.name() == 'NIGHT'}">夜班</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="priceRuleRef" list="priceRuleIds" th:value="${i.priceRuleRef}" size="12"></td>
+                    <td><input type="text" name="allocationRuleRef" list="allocationRuleIds" th:value="${i.allocationRuleRef}" size="12"></td>
+                    <td><input type="text" name="fixedAmount" th:value="${i.fixedAmount}" size="8"></td>
+                    <td><input type="text" name="externalKey" list="externalKeys" th:value="${i.externalKey}" size="8"></td>
+                    <td>
+                        <select name="attributionMode">
+                            <option value="">-</option>
+                            <option value="BY_DAYS" th:selected="${i.attributionMode != null && i.attributionMode.name() == 'BY_DAYS'}">按天拆分</option>
+                            <option value="PRIMARY_ORGANIZATION" th:selected="${i.attributionMode != null && i.attributionMode.name() == 'PRIMARY_ORGANIZATION'}">归主组织</option>
+                            <option value="SPECIFIED_ORGANIZATION" th:selected="${i.attributionMode != null && i.attributionMode.name() == 'SPECIFIED_ORGANIZATION'}">归指定组织</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="attributionOrganizationId" th:value="${i.attributionOrganizationId}" size="6" placeholder="F1"></td>
+                    <td>
+                        <button type="submit"
+                                th:formaction="@{/rules/schemes/{id}/versions/{ver}/items/{itemId}/delete(id=${scheme.id},ver=${v.versionNo},itemId=${i.id})}">
+                            删除
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${v.items.isEmpty()}" class="locked">尚未配置薪资项。</p>
+            <button th:if="${!v.items.isEmpty()}" type="submit">保存全部薪资项</button>
+        </form>
+
+        <form th:if="${v.status.name() == 'DRAFT'}" class="grid-form"
+              th:action="@{/rules/schemes/{id}/versions/{ver}/items/add(id=${scheme.id},ver=${v.versionNo})}"
+              method="post">
+            <h3 style="grid-column: 1 / -1">新增薪资项</h3>
+            <label>顺序 <input type="number" name="order" th:value="${v.items.size() + 1}" required></label>
+            <label>薪资项ID <input type="text" name="itemId" required></label>
+            <label>名称 <input type="text" name="name" required></label>
+            <label>类别
+                <select name="category">
+                    <option value="EARNING">收入</option>
+                    <option value="DEDUCTION">扣减</option>
+                </select>
+            </label>
+            <label>计价方式
+                <select name="calcMethod">
+                    <option value="QUANTITY">单价×数量</option>
+                    <option value="FIXED">固定额</option>
+                    <option value="EXTERNAL">外部传入</option>
+                </select>
+            </label>
+            <label>数量来源
+                <select name="quantitySource">
+                    <option value="WORK">作业</option>
+                    <option value="ATTENDANCE">考勤</option>
+                    <option value="NONE">无</option>
+                </select>
+            </label>
+            <label>工序 <input type="text" name="process" placeholder="如：装卸"></label>
+            <label>单位 <input type="text" name="unit" placeholder="如：吨"></label>
+            <label>班次
+                <select name="shift">
+                    <option value="ANY">不限班次</option>
+                    <option value="DAY">白班</option>
+                    <option value="NIGHT">夜班</option>
+                </select>
+            </label>
+            <label>单价规则 <input type="text" name="priceRuleRef" list="priceRuleIds" placeholder="QUANTITY 必填"></label>
+            <label>分摊规则 <input type="text" name="allocationRuleRef" list="allocationRuleIds" placeholder="组级作业必填"></label>
+            <label>固定额 <input type="text" name="fixedAmount" placeholder="FIXED 必填"></label>
+            <label>外部键 <input type="text" name="externalKey" list="externalKeys" placeholder="EXTERNAL：TAX/SOCIAL"></label>
+            <label>归属方式（固定额/外部项）
+                <select name="attributionMode">
+                    <option value="PRIMARY_ORGANIZATION">归主组织</option>
+                    <option value="BY_DAYS">按天拆分</option>
+                    <option value="SPECIFIED_ORGANIZATION">归指定组织</option>
+                </select>
+            </label>
+            <label>归属组织（归指定组织时必填） <input type="text" name="attributionOrganizationId" placeholder="如：F1"></label>
+            <button type="submit">新增薪资项</button>
+        </form>
+
+        <table th:if="${v.status.name() != 'DRAFT'}">
+            <thead>
+            <tr>
+                <th>顺序</th><th>薪资项</th><th>名称</th><th>类别</th><th>计价方式</th><th>数量来源</th>
+                <th>过滤（工序/单位/班次）</th><th>单价规则</th><th>分摊规则</th><th>固定额</th>
+                <th>外部键</th><th>归属方式</th><th>归属组织</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${v.items}">
+                <td th:text="${i.order}"></td>
+                <td th:text="${i.id}"></td>
+                <td th:text="${i.name}"></td>
+                <td th:text="${@labels.category(i.category)}"></td>
+                <td th:text="${@labels.calcMethod(i.calcMethod)}"></td>
+                <td th:text="${@labels.quantitySource(i.quantitySource)}"></td>
+                <td th:text="${i.processFilter != null}
+                        ? ${i.processFilter.process} + '/' + ${i.processFilter.unit} + '/' + ${@labels.shift(i.processFilter.shift)}
+                        : '-'"></td>
+                <td th:text="${i.priceRuleRef} ?: '-'"></td>
+                <td th:text="${i.allocationRuleRef} ?: '-'"></td>
+                <td th:text="${i.fixedAmount != null} ? ${#numbers.formatDecimal(i.fixedAmount, 1, 2)} : '-'"></td>
+                <td th:text="${i.externalKey} ?: '-'"></td>
+                <td th:text="${@labels.attributionMode(i.attributionMode)}"></td>
+                <td th:text="${i.attributionOrganizationId} ?: '-'"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

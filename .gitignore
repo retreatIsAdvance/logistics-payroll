@@ -1,0 +1,10 @@
+target/
+data/
+.idea/
+.vscode/
+*.iml
+.qoder/
+.DS_Store
+Thumbs.db
+*.bkp
+*.log

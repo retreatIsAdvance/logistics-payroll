@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('工资单详情')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1 th:text="'工资单：' + ${payeeName} + '（' + ${slip.payeeId} + '）'"></h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p>
+        <a th:href="@{/payslips(runId=${slip.runId},version=${slip.runVersion})}">返回工资单列表</a>
+    </p>
+
+    <section class="card">
+        <h2>汇总</h2>
+        <p>
+            <span th:text="'周期：' + ${@labels.periodType(slip.period.type)} + ' ' + ${slip.period.value}"></span>
+            <span th:text="'批次版本：v' + ${slip.runVersion}"></span>
+            <span class="badge" th:classappend="'badge-' + ${slip.status}"
+                  th:text="${@labels.payslipStatus(slip.status)}"></span>
+        </p>
+        <p>
+            <span th:text="'应发：' + ${#numbers.formatDecimal(slip.gross, 1, 2)}"></span>
+            <span th:text="'扣减：' + ${#numbers.formatDecimal(slip.deductions, 1, 2)}"></span>
+            <strong th:text="'实发：' + ${#numbers.formatDecimal(slip.net, 1, 2)}"></strong>
+        </p>
+        <form th:if="${slip.status.name() == 'DRAFT'}"
+              th:action="@{/payslips/{id}/confirm(id=${slip.id})}" method="post">
+            <button type="submit">确认工资单</button>
+        </form>
+        <p th:if="${slip.status.name() == 'CONFIRMED'}" class="locked">已确认锁定，重算将原样复制到新版本。</p>
+        <table>
+            <thead>
+            <tr><th>薪资项</th><th>类别</th><th>金额</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${slip.items}">
+                <td th:text="${i.name}"></td>
+                <td th:text="${@labels.category(i.category)}"></td>
+                <td th:text="${#numbers.formatDecimal(i.amount, 1, 2)}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <h3>按组织小计（分拨/车队）</h3>
+        <table th:if="${!slip.organizationSubtotals.isEmpty()}">
+            <thead>
+            <tr><th>组织</th><th>薪资项</th><th>应发</th><th>扣减</th><th>实发</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="o : ${slip.organizationSubtotals}">
+                <td th:text="${o.organizationId}"></td>
+                <td>
+                    <div th:each="i : ${o.items}" th:text="${i.name} + '：' + ${#numbers.formatDecimal(i.amount, 1, 2)}"></div>
+                </td>
+                <td th:text="${#numbers.formatDecimal(o.gross, 1, 2)}"></td>
+                <td th:text="${#numbers.formatDecimal(o.deductions, 1, 2)}"></td>
+                <td th:text="${#numbers.formatDecimal(o.net, 1, 2)}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${slip.organizationSubtotals.isEmpty()}" class="locked">暂无组织小计。</p>
+    </section>
+
+    <section class="card">
+        <h2>计价明细</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>组织</th><th>薪资项</th><th>来源类型</th><th>数量</th><th>单价快照</th><th>系数</th><th>金额</th>
+                <th>作业日期</th><th>规则版本（方案/单价/分摊）</th><th>分摊快照</th><th>源记录</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${details}">
+                <td th:text="${d.organizationId} ?: '-'"></td>
+                <td th:text="${itemNames[d.payItemId]} ?: ${d.payItemId}"></td>
+                <td>
+                    <span class="badge" th:classappend="'badge-' + ${d.sourceType}"
+                          th:text="${@labels.sourceType(d.sourceType)}"></span>
+                    <div th:if="${d.reason != null}" th:text="'原因：' + ${d.reason}"></div>
+                    <div th:if="${d.sourceRef != null}" th:text="'源单号：' + ${d.sourceRef}"></div>
+                </td>
+                <td th:text="${d.quantity} ?: '-'"></td>
+                <td th:text="${d.unitPriceSnapshot != null} ? ${#numbers.formatDecimal(d.unitPriceSnapshot, 1, 2)} : '-'"></td>
+                <td th:text="${d.coefficientSnapshot} ?: '-'"></td>
+                <td th:text="${#numbers.formatDecimal(d.amount, 1, 2)}"></td>
+                <td th:text="${d.workDate} ?: '-'"></td>
+                <td>
+                    <div>
+                        方案：
+                        <a th:if="${d.ruleVersionRefs.schemeId != null}"
+                           th:href="@{/rules/schemes/{id}(id=${d.ruleVersionRefs.schemeId})} + '#version-' + ${d.ruleVersionRefs.schemeVersionNo}"
+                           th:text="${d.ruleVersionRefs.schemeId} + ' ' + ${d.ruleVersionRefs.schemeVersionNo}"></a>
+                        <span th:unless="${d.ruleVersionRefs.schemeId != null}"
+                              th:text="${d.ruleVersionRefs.schemeVersionNo} ?: '-'"></span>
+                    </div>
+                    <div>
+                        单价：
+                        <a th:if="${d.ruleVersionRefs.priceRuleId != null}"
+                           th:href="@{/rules} + '#price-' + ${d.ruleVersionRefs.priceRuleId} + '-' + ${d.ruleVersionRefs.priceVersionNo}"
+                           th:text="${d.ruleVersionRefs.priceRuleId} + ' ' + ${d.ruleVersionRefs.priceVersionNo}"></a>
+                        <span th:if="${d.ruleVersionRefs.priceRuleId == null}"
+                              th:text="${d.ruleVersionRefs.priceVersionNo} ?: '-'"></span>
+                    </div>
+                    <div>
+                        分摊：
+                        <a th:if="${d.ruleVersionRefs.allocationRuleId != null}"
+                           th:href="@{/rules} + '#alloc-' + ${d.ruleVersionRefs.allocationRuleId} + '-' + ${d.ruleVersionRefs.allocationVersionNo}"
+                           th:text="${d.ruleVersionRefs.allocationRuleId} + ' ' + ${d.ruleVersionRefs.allocationVersionNo}"></a>
+                        <span th:if="${d.ruleVersionRefs.allocationRuleId == null}"
+                              th:text="${d.ruleVersionRefs.allocationVersionNo} ?: '-'"></span>
+                    </div>
+                </td>
+                <td th:if="${d.allocationSnapshot != null}">
+                    <div th:text="'方式：' + ${@labels.allocationMethod(d.allocationSnapshot.method)}"></div>
+                    <div th:text="'份额数量：' + ${d.allocationSnapshot.shareQuantity}"></div>
+                    <div th:if="${!d.allocationSnapshot.weights.isEmpty()}"
+                         th:text="'权重：' + ${d.allocationSnapshot.weights}"></div>
+                    <div th:if="${!d.allocationSnapshot.ratios.isEmpty()}"
+                         th:text="'比例：' + ${d.allocationSnapshot.ratios}"></div>
+                </td>
+                <td th:if="${d.allocationSnapshot == null}">-</td>
+                <td>
+                    <div th:if="${d.sourceRecordKeys.isEmpty()}">-</div>
+                    <div th:each="k : ${d.sourceRecordKeys}">
+                        <a th:href="@{/payslips/{id}/source(id=${slip.id},key=${k},kind=${d.sourceType.name() == 'ATTENDANCE' ? 'ATTENDANCE' : 'WORK'})}"
+                           th:text="${k}"></a>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${details.isEmpty()}">暂无计价明细。</p>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('版本对比')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>版本对比</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p><a th:href="@{/runs}">返回算薪</a></p>
+    <section class="card">
+        <h2 th:text="${labelA} + ' → ' + ${labelB}"></h2>
+        <table>
+            <thead>
+            <tr><th>计薪主体</th><th>旧版实发</th><th>新版实发</th><th>差额</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}" th:classappend="${row.diff != null and row.diff.signum() != 0} ? 'diff-row' : ''">
+                <td th:text="${row.payeeName} + '（' + ${row.payeeId} + '）'"></td>
+                <td th:text="${row.oldNet != null} ? ${#numbers.formatDecimal(row.oldNet, 1, 2)} : '-'"></td>
+                <td th:text="${row.newNet != null} ? ${#numbers.formatDecimal(row.newNet, 1, 2)} : '-'"></td>
+                <td th:text="${row.diff != null} ? ${#numbers.formatDecimal(row.diff, 1, 2)} : '-'"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

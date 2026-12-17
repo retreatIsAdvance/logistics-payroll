@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('数据导入')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>数据导入</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="cards">
+        <div class="card">
+            <h2>作业记录</h2>
+            <form th:action="@{/import/work}" method="post" enctype="multipart/form-data">
+                <input type="file" name="file" accept=".xlsx" required>
+                <button type="submit">上传作业记录</button>
+            </form>
+            <p><a th:href="@{/import/template/work}">下载作业记录模板（xlsx）</a></p>
+        </div>
+        <div class="card">
+            <h2>考勤记录</h2>
+            <form th:action="@{/import/attendance}" method="post" enctype="multipart/form-data">
+                <input type="file" name="file" accept=".xlsx" required>
+                <button type="submit">上传考勤记录</button>
+            </form>
+            <p><a th:href="@{/import/template/attendance}">下载考勤记录模板（xlsx）</a></p>
+        </div>
+    </section>
+
+    <section class="card" th:if="${result != null}">
+        <h2 th:text="'导入结果：' + ${resultKind}"></h2>
+        <p th:text="'接收 ' + ${result.accepted} + ' 条，拒收 ' + ${result.rejected.size()} + ' 条'"></p>
+        <table th:if="${!result.rejected.isEmpty()}">
+            <thead>
+            <tr><th>幂等键（来源系统|源单号|行号）</th><th>拒收原因</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${result.rejected}">
+                <td th:text="${r.key}"></td>
+                <td th:text="${r.reason}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

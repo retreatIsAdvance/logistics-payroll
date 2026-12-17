@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('操作失败')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>操作失败</h1>
+    <section class="card">
+        <p><span class="badge badge-EXCEPTION" th:text="${type != null ? type : '系统异常'}"></span></p>
+        <p class="flash error" th:text="${message != null ? message : '请求处理失败，请查看服务端日志'}"></p>
+        <p><a th:href="@{/}">返回首页</a></p>
+    </section>
+</main>
+</body>
+</html>

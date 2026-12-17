@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('源记录')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1 th:text="${kind == 'ATTENDANCE'} ? '源考勤记录' : '源作业记录'"></h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p><a th:href="@{/payslips/{id}(id=${slipId})}">返回工资单详情</a></p>
+
+    <section class="card">
+        <h2 th:text="'幂等键：' + ${key}"></h2>
+        <table th:if="${work != null}">
+            <tbody>
+            <tr><th>来源系统</th><td th:text="${work.key.sourceSystem}"></td></tr>
+            <tr><th>源单号</th><td th:text="${work.key.sourceDocNo}"></td></tr>
+            <tr><th>行号</th><td th:text="${work.key.lineNo}"></td></tr>
+            <tr><th>组织</th><td th:text="${work.organizationId}"></td></tr>
+            <tr><th>归属类型</th><td th:text="${@labels.ownershipType(work.ownership.type)}"></td></tr>
+            <tr><th>计薪主体ID</th><td th:text="${work.ownership.payeeId} ?: '-'"></td></tr>
+            <tr><th>班组ID</th><td th:text="${work.ownership.teamId} ?: '-'"></td></tr>
+            <tr><th>临时组成员</th><td th:text="${work.ownership.members}"></td></tr>
+            <tr><th>工序</th><td th:text="${work.process}"></td></tr>
+            <tr><th>数量</th><td th:text="${work.quantity}"></td></tr>
+            <tr><th>单位</th><td th:text="${work.unit}"></td></tr>
+            <tr><th>作业日期</th><td th:text="${work.workDate}"></td></tr>
+            <tr><th>班次</th><td th:text="${@labels.shift(work.shift)}"></td></tr>
+            <tr><th>状态</th><td th:text="${@labels.factStatus(work.status)}"></td></tr>
+            <tr><th>冲销目标键</th><td th:text="${work.reversalOf} ?: '-'"></td></tr>
+            <tr><th>纠错原因</th><td th:text="${work.correctionReason} ?: '-'"></td></tr>
+            </tbody>
+        </table>
+        <table th:if="${attendance != null}">
+            <tbody>
+            <tr><th>来源系统</th><td th:text="${attendance.key.sourceSystem}"></td></tr>
+            <tr><th>源单号</th><td th:text="${attendance.key.sourceDocNo}"></td></tr>
+            <tr><th>行号</th><td th:text="${attendance.key.lineNo}"></td></tr>
+            <tr><th>组织</th><td th:text="${attendance.organizationId}"></td></tr>
+            <tr><th>计薪主体ID</th><td th:text="${attendance.payeeId}"></td></tr>
+            <tr><th>日期</th><td th:text="${attendance.date}"></td></tr>
+            <tr><th>班次</th><td th:text="${@labels.shift(attendance.shift)}"></td></tr>
+            <tr><th>状态</th><td th:text="${@labels.attendanceStatus(attendance.status)}"></td></tr>
+            <tr><th>出勤工时</th><td th:text="${attendance.hours}"></td></tr>
+            <tr><th>出勤天数</th><td th:text="${attendance.days}"></td></tr>
+            <tr><th>应出勤天数</th><td th:text="${attendance.scheduledDays}"></td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

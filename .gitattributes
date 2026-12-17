@@ -1,0 +1,20 @@
+* text=auto eol=lf
+
+*.md text
+*.java text
+*.xml text
+*.yml text
+*.yaml text
+*.html text
+*.css text
+*.js text
+*.sh text eol=lf
+*.drawio text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.xlsx binary
+*.jar binary

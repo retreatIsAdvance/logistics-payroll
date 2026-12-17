@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('工资单')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>工资单</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <h2 th:text="'算薪批次：' + ${@labels.periodType(currentRun.period.type)} + ' ' + ${currentRun.period.value} + ' v' + ${currentVersion}"></h2>
+        <form th:action="@{/payslips}" method="get" class="inline-form">
+            <label>切换批次
+                <select name="runId" onchange="this.form.submit()">
+                    <option th:each="r : ${runs}" th:value="${r.id}"
+                            th:selected="${r.id == currentRun.id}"
+                            th:text="${@labels.periodType(r.period.type)} + ' ' + ${r.period.value} + ' v' + ${r.version}"></option>
+                </select>
+            </label>
+            <button type="submit">查看</button>
+        </form>
+        <table>
+            <thead>
+            <tr><th>姓名</th><th>应发</th><th>扣减</th><th>实发</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${slips}">
+                <td><a th:href="@{/payslips/{id}(id=${s.id})}"
+                       th:text="${payeeNames[s.payeeId]} ?: ${s.payeeId}"></a></td>
+                <td th:text="${#numbers.formatDecimal(s.gross, 1, 2)}"></td>
+                <td th:text="${#numbers.formatDecimal(s.deductions, 1, 2)}"></td>
+                <td th:text="${#numbers.formatDecimal(s.net, 1, 2)}"></td>
+                <td>
+                    <span class="badge" th:classappend="'badge-' + ${s.status}"
+                          th:text="${@labels.payslipStatus(s.status)}"></span>
+                </td>
+                <td>
+                    <form th:if="${s.status.name() == 'DRAFT'}"
+                          th:action="@{/payslips/{id}/confirm(id=${s.id})}" method="post" class="inline-form">
+                        <button type="submit">确认</button>
+                    </form>
+                    <span th:if="${s.status.name() == 'CONFIRMED'}" class="locked">已确认锁定</span>
+                    <span th:if="${s.status.name() == 'EXCEPTION'}" class="locked">异常待处理</span>
+                    <a th:href="@{/payslips/{id}(id=${s.id})}">钻取明细</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${slips.isEmpty()}">该批次暂无工资单。</p>
+    </section>
+</main>
+</body>
+</html>

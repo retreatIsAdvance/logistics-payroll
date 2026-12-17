@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 物流薪酬'">物流薪酬</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+<nav th:fragment="nav" class="nav">
+    <span class="brand">物流薪酬</span>
+    <a th:href="@{/}">首页</a>
+    <a th:href="@{/rules}">规则配置</a>
+    <a th:href="@{/import}">数据导入</a>
+    <a th:href="@{/runs}">算薪</a>
+    <a th:href="@{/payslips}">工资单</a>
+    <a th:href="@{/exceptions}">异常队列</a>
+    <a th:href="@{/events}">领域事件</a>
+</nav>
+<div th:fragment="messages" class="messages">
+    <p th:if="${success}" class="flash success" th:text="${success}"></p>
+    <p th:if="${error}" class="flash error" th:text="${error}"></p>
+</div>
+</body>
+</html>

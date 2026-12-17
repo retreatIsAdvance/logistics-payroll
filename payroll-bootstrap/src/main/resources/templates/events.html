@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('领域事件')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+    <h1>领域事件</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <p>展示最近发布并被订阅消费的领域事件（最新在前，最多 100 条）；事件经发件箱至少一次投递，消费端按事件 ID 幂等去重。</p>
+        <table th:if="${!events.isEmpty()}">
+            <thead>
+            <tr><th>发生时间</th><th>事件名</th><th>业务载荷</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${events}">
+                <td th:text="${@eventLabels.dateTime(e.occurredAt)}"></td>
+                <td th:text="${@eventLabels.eventName(e.eventName)} + '（' + ${e.eventName} + '）'"></td>
+                <td th:text="${e.detail}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${events.isEmpty()}">暂无领域事件。</p>
+    </section>
+</main>
+</body>
+</html>
